@@ -3,6 +3,9 @@
     "allOf": [
         {
             "$ref": "#/$defs/input_output_options"
+        },
+        {
+            "$ref": "#/$defs/remnant_trim_options"
         }
     ],
     "title": "seqWell LongPlex Demux",
@@ -52,6 +55,29 @@
                 "output"
             ],
             "type": "object"
+        },
+        "remnant_trim_options": {
+            "title": "Adapter Remnant Trimming",
+            "description": "Trim partial adapter/ME remnants left at read ends after lima.",
+            "fa_icon": "fas fa-cut",
+            "type": "object",
+            "properties": {
+                "trim_remnants": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Trim terminal ME/adapter remnants before merging reads."
+                },
+                "remnant_window": {
+                    "type": "integer",
+                    "default": 100,
+                    "description": "Search for ME only within this many bp of each read end."
+                },
+                "remnant_min_length": {
+                    "type": "integer",
+                    "default": 50,
+                    "description": "Drop reads shorter than this after trimming."
+                }
+            }
         }
     },
     "type": "object"

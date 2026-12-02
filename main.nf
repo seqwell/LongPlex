@@ -7,6 +7,7 @@ include { LIMA_BOTH_END } from './modules/lima_i7_i5_both_end.nf'
 include { LIMA_EITHER_END } from './modules/lima_i7_i5_either_end.nf'
 include { LIST_HYBRIDS } from './modules/list_hybrids.nf'
 include { MERGE_READS } from './modules/merge_reads.nf'
+include { TRIM_ADAPTER_REMNANTS } from './modules/trim_adapter_remnants.nf'
 include { REMOVE_HYBRIDS } from './modules/remove_hybrids.nf'
 include { RENAME_DEMUX_STATS }  from './modules/rename_demux_stats.nf'
 include { NANOSTAT } from './modules/nanostat.nf'
@@ -69,7 +70,14 @@ workflow {
             tuple(new_meta, bams)
         }
 
-    MERGE_READS(bams_by_well_named_ch)
+    // Trim partial adapter/ME remnants that lima leaves at read ends
+    def bams_to_merge_ch = bams_by_well_named_ch
+    if (params.trim_remnants) {
+        TRIM_ADAPTER_REMNANTS(bams_by_well_named_ch)
+        bams_to_merge_ch = TRIM_ADAPTER_REMNANTS.out.bam
+    }
+
+    MERGE_READS(bams_to_merge_ch)
 
     def stat_ch = LIMA_BOTH_END.out.counts
         .mix(LIMA_EITHER_END.out.counts, LIMA_BOTH_END.out.summary, LIMA_EITHER_END.out.summary)
