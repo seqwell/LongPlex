@@ -12,13 +12,16 @@ The script therefore only has to find the ME near each end:
   3' end: search rc(ME) in the last --window bp    -> trim rc(ME) start..read end
           else, read ends with an rc(ME) prefix    -> trim that prefix
 
-Hits outside the windows are NOT trimmed (likely chimeras/concatemers); they
-are counted in the stats file so they can be reviewed separately.
+Reads with an ME more than --window bp from both ends (likely chimeras or
+concatemers) are not trimmed. With --internal-out they are set aside, written
+unmodified to that BAM and left out of --output; without it they stay in
+--output. Either way they are counted as internal_me in the stats.
 
 Sequence, qualities, MM/ML base-modification tags and qs/qe are kept in sync.
 Reads shorter than --min-length after trimming are dropped.
 """
 import argparse
+import os
 import re
 import array
 import sys
@@ -132,21 +135,31 @@ def main():
                     help="shortest ME suffix/prefix trimmed at the very end [10]")
     ap.add_argument("--min-length", type=int, default=50,
                     help="drop reads shorter than this after trimming [50]")
+    ap.add_argument("--internal-out", default=None,
+                    help="set aside reads with an internal ME into this BAM "
+                         "(removed if no reads are set aside)")
     ap.add_argument("-t", "--threads", type=int, default=1)
     a = ap.parse_args()
 
     st = dict(reads_in=0, reads_out=0, dropped_short=0, trimmed_5p=0,
-              trimmed_3p=0, bases_trimmed=0, internal_me=0)
-    with pysam.AlignmentFile(a.input, "rb", check_sq=False, threads=a.threads) as fin, \
-         pysam.AlignmentFile(a.output, "wb", template=fin, threads=a.threads) as fout:
+              trimmed_3p=0, bases_trimmed=0, internal_me=0, set_aside=0)
+    fin = pysam.AlignmentFile(a.input, "rb", check_sq=False, threads=a.threads)
+    fout = pysam.AlignmentFile(a.output, "wb", template=fin, threads=a.threads)
+    fint = (pysam.AlignmentFile(a.internal_out, "wb", template=fin, threads=a.threads)
+            if a.internal_out else None)
+    try:
         for r in fin:
             st["reads_in"] += 1
             seq = r.query_sequence
             qual = r.query_qualities
+            if count_internal(seq, a.window, a.max_err):
+                st["internal_me"] += 1
+                if fint is not None:
+                    fint.write(r)  # set aside unmodified
+                    continue
             t5 = trim_5p(seq, a.window, a.max_err, a.min_partial)
             t3 = trim_3p(seq, a.window, a.max_err, a.min_partial)
             start, end = t5, len(seq) - t3
-            st["internal_me"] += count_internal(seq, a.window, a.max_err)
             if end - start < a.min_length:
                 st["dropped_short"] += 1
                 continue
@@ -168,6 +181,14 @@ def main():
                 r.set_tag("xr", t3, value_type="i")  # bp trimmed from 3'
             fout.write(r)
             st["reads_out"] += 1
+    finally:
+        for fh in (fin, fout, fint):
+            if fh is not None:
+                fh.close()
+    if fint is not None:
+        st["set_aside"] = st["internal_me"]
+    if fint is not None and st["internal_me"] == 0:
+        os.remove(a.internal_out)
 
     name = a.sample or re.sub(r"\.bam$", "", a.input.rsplit("/", 1)[-1])
     with open(a.stats, "w") as fh:

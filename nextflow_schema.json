@@ -76,6 +76,11 @@
                     "type": "integer",
                     "default": 50,
                     "description": "Drop reads shorter than this after trimming."
+                },
+                "split_internal_me": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Set aside reads with a mosaic end more than remnant_window bp from both ends (likely chimeras) into <pool>/internal_me/<sample>.internal_me.bam instead of the main output."
                 }
             }
         }
