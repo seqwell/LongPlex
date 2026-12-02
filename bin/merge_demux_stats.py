@@ -17,6 +17,9 @@ def parse_args():
     parser.add_argument("--unbarcoded-nanostat",   required=True,  help="NanoStat .txt for unbarcoded BAM")
     parser.add_argument("--sample-map",            required=False, default=None,
                         help="Optional CSV with pool_ID.well_ID and sample_ID columns")
+    parser.add_argument("--trim-stats",            required=False, nargs="*", default=[],
+                        help="Optional *.trim_stats.tsv from TRIM_ADAPTER_REMNANTS; reads removed "
+                             "there (set aside / too short) are subtracted from HiFi_Reads_count")
     parser.add_argument("--output",                required=True,  help="Output CSV for per-barcode stats")
     parser.add_argument("--summary-output",        required=True,  help="Output CSV for per-pool summary")
     return parser.parse_args()
@@ -128,6 +131,23 @@ def load_counts(path, group_by_well=False):
         df_barcoded = df_barcoded[["well_ID", "Counts"]].copy()
 
     return df_barcoded, not_barcoded_count
+
+
+def load_trim_removed(paths):
+    """
+    Reads removed per well by TRIM_ADAPTER_REMNANTS (reads_in - reads_out).
+    Each row of a *.trim_stats.tsv is one lima BAM, e.g.
+    bc1015.seqwell_UDI1_A01_P5--seqwell_UDI1_A01_P5 -> well_ID A01.
+    Returns df with columns: well_ID, Removed (empty if no files).
+    """
+    if not paths:
+        return pd.DataFrame(columns=["well_ID", "Removed"])
+    df = pd.concat([pd.read_csv(p, sep="\t", dtype={"sample": str}) for p in paths],
+                   ignore_index=True)
+    df["well_ID"] = df["sample"].str.extract(r"seqwell_UDI\d_([A-H]\d{2})", expand=False)
+    df["Removed"] = df["reads_in"] - df["reads_out"]
+    return (df.dropna(subset=["well_ID"])
+              .groupby("well_ID", as_index=False)["Removed"].sum())
 
 
 def load_sample_map(path, pool_id=None):
@@ -383,6 +403,14 @@ def main():
     counts_by_well["HiFi_Reads_count"] = (
         counts_by_well["Counts_both"] + counts_by_well["Counts_either"]
     )
+    # Subtract reads removed after lima (set aside / too short) so counts
+    # match the delivered BAMs; demux rate = delivered / input.
+    removed = load_trim_removed(args.trim_stats)
+    if len(removed):
+        counts_by_well = counts_by_well.merge(removed, on="well_ID", how="left").fillna({"Removed": 0})
+        counts_by_well["HiFi_Reads_count"] -= counts_by_well["Removed"]
+        print(f"[info] Subtracted {int(removed['Removed'].sum())} reads removed by remnant trimming",
+              file=sys.stderr)
     counts_by_well = counts_by_well[["well_ID", "HiFi_Reads_count"]]
 
     # Ground-truth demux count — all reads lima assigned to any barcode.

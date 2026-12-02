@@ -13,13 +13,15 @@ process DEMUX_QC {
           path(summary_both),
           path(nanostat_files),
           path(unbarcoded_nanostat),
-          path(sample_map)
+          path(sample_map),
+          path(trim_stats)
 
     output:
     tuple val(meta), path("${meta.pool_ID}_*.csv")
 
     script:
     def sample_map_arg = sample_map ? "--sample-map ${sample_map}" : ""
+    def trim_stats_arg = trim_stats ? "--trim-stats ${trim_stats}" : ""
     """
     merge_demux_stats.py \\
         --report-both         ${report_both}         \\
@@ -30,6 +32,7 @@ process DEMUX_QC {
         --nanostat            ${nanostat_files}       \\
         --unbarcoded-nanostat ${unbarcoded_nanostat}  \\
         ${sample_map_arg}                             \\
+        ${trim_stats_arg}                             \\
         --output              ${meta.pool_ID}_per_barcode_qc_report.csv \\
         --summary-output      ${meta.pool_ID}_per_pool_qc_report.csv
 

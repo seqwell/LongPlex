@@ -72,9 +72,15 @@ workflow {
 
     // Trim partial adapter/ME remnants that lima leaves at read ends
     def bams_to_merge_ch = bams_by_well_named_ch
+    def trim_stats_by_pool_ch = channel.empty()
     if (params.trim_remnants) {
         TRIM_ADAPTER_REMNANTS(bams_by_well_named_ch)
         bams_to_merge_ch = TRIM_ADAPTER_REMNANTS.out.bam
+        // per-pool list of trim stats, keyed by pool_ID string; used to
+        // subtract set-aside / too-short reads from the demux reports
+        trim_stats_by_pool_ch = TRIM_ADAPTER_REMNANTS.out.stats
+            .map { meta, stats -> tuple(meta.pool_ID, stats) }
+            .groupTuple()
     }
 
     MERGE_READS(bams_to_merge_ch)
@@ -82,7 +88,11 @@ workflow {
     def stat_ch = LIMA_BOTH_END.out.counts
         .mix(LIMA_EITHER_END.out.counts, LIMA_BOTH_END.out.summary, LIMA_EITHER_END.out.summary)
         .groupTuple(by: 0)
-        .map { meta, stats -> tuple(meta, stats.flatten()) }
+        .map { meta, stats -> tuple(meta.pool_ID, meta, stats.flatten()) }
+        .join(trim_stats_by_pool_ch, remainder: true)
+        .map { _pool_id, meta, stats, trim_stats ->
+            tuple(meta, stats + (trim_stats ?: []).flatten())
+        }
 
     DEMUX_STATS(stat_ch)
 
@@ -143,11 +153,13 @@ MULTIQC(ch_multiqc_input)
     }
     .join(nanostat_by_pool_ch)
     .join(nanostat_unbarcoded_ch)
+    .join(trim_stats_by_pool_ch, remainder: true)
     .map { _pool_id, meta, report_both, report_either, counts_both, counts_either,
-           summary_both, nanostat_files, unbarcoded_report ->
+           summary_both, nanostat_files, unbarcoded_report, trim_stats ->
         def sample_map = params.rename_map ? file(params.rename_map) : []
         tuple(meta, report_both, report_either, counts_both, counts_either,
-              summary_both, nanostat_files, unbarcoded_report, sample_map)
+              summary_both, nanostat_files, unbarcoded_report, sample_map,
+              trim_stats ? trim_stats.flatten() : [])
     }
 
     DEMUX_QC(merge_demux_input_ch)

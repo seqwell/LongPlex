@@ -129,8 +129,11 @@ def main():
     ap.add_argument("--sample", default=None, help="sample name for stats")
     ap.add_argument("--window", type=int, default=100,
                     help="search ME only within this many bp of each end [100]")
-    ap.add_argument("--max-err", type=int, default=3,
-                    help="max edit distance for a full 19 bp ME hit [3]")
+    ap.add_argument("--max-err", type=int, default=1,
+                    help="max edit distance for a full 19 bp ME hit [1]; HiFi reads "
+                         "are >=Q20, so 1 edit covers sequencing error (e.g. a "
+                         "homopolymer indel). Higher values match ME-like genomic "
+                         "sequence in AT-rich genomes and set aside good reads")
     ap.add_argument("--min-partial", type=int, default=10,
                     help="shortest ME suffix/prefix trimmed at the very end [10]")
     ap.add_argument("--min-length", type=int, default=50,
