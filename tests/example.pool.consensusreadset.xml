@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Test stand-in for a native Revio per-barcode dataset XML for tests/example.bam
+  (instrument file: pb_formats/m84092_240423_210837_s1.hifi_reads.bc1012.consensusreadset.xml).
+  Layout follows a real Revio ICS 13.x file, including PacBio's own element order
+  (DataSetMetadata before ExternalResources, Collections before Provenance) and its
+  ParentDataSet "TimeStampedNamed" attribute, so tests see input shaped like real instrument output.
+
+  From example.bam's header (@RG / @PG):
+    movie (PU) m84092_240423_210837_s1; run (RUNID) r84092_20240423_190138; instrument 84092; platform REVIO
+    well sample = LB SEQW102-S006-0002; biosample = SM "Bio Sample 03"; barcode pair 11/11 = bc1012
+    SMRT Cell EA063135, kits 102-202-200 / 102-739-100 / 102-412-400 (SMRTCELLKIT / BINDINGKIT / SEQUENCINGKIT)
+    ICS 13.0.0.208615; basecaller 5.0; movie length 1800 min; ccs 8.0.0, jasmine 2.2.0, lima 2.9.0
+    demultiplexed on instrument, SYMMETRIC-ADAPTERS; 5mC (MM/ML tags) on; no kinetics tags
+  From example.bam's reads: NumRecords 11014, TotalLength 52365108
+  example.bam is a 2% subsample (samtools view -s .02) of SEQW102-S006-0002.hifi_reads.bc1012.bam.
+  PLACEHOLDER (not recorded in the BAM): run name, well name, timestamps beyond the run/movie IDs,
+  kit names and lots, and all UniqueIds (deterministic, generated for this test).
+-->
+<pbds:ConsensusReadSet CreatedAt="2024-04-25T08:00:00.000Z" MetaType="PacBio.DataSet.ConsensusReadSet" Name="SEQW102-S006-0002-Cell1 (Bio Sample 03)" Tags="ccs,barcoded" TimeStampedName="SEQW102-S006-0002-Cell1 (Bio Sample 03)-240425_080000000" UniqueId="8a0a386d-cdca-5e22-86f2-3de6bbae5eb3" Version="3.0.1" xmlns="http://pacificbiosciences.com/PacBioDatasets.xsd" xmlns:pbbase="http://pacificbiosciences.com/PacBioBaseDataModel.xsd" xmlns:pbdm="http://pacificbiosciences.com/PacBioDataModel.xsd" xmlns:pbds="http://pacificbiosciences.com/PacBioDatasets.xsd" xmlns:pbmeta="http://pacificbiosciences.com/PacBioCollectionMetadata.xsd" xmlns:pbpn="http://pacificbiosciences.com/PacBioPartNumbers.xsd" xmlns:pbrk="http://pacificbiosciences.com/PacBioReagentKit.xsd" xmlns:pbsample="http://pacificbiosciences.com/PacBioSampleInfo.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://pacificbiosciences.com/PacBioDatasets.xsd">
+	<pbds:DataSetMetadata>
+		<pbds:TotalLength>52365108</pbds:TotalLength>
+		<pbds:NumRecords>11014</pbds:NumRecords>
+		<Collections xmlns="http://pacificbiosciences.com/PacBioCollectionMetadata.xsd">
+			<CollectionMetadata Context="m84092_240423_210837_s1" CreatedAt="2024-04-23T19:01:38.000+00:00" InstrumentId="84092" InstrumentName="84092" MetaType="CollectionMetadata" ModifiedAt="0001-01-01T00:00:00" Status="PostPrimaryPending" TimeStampedName="84092-CollectionMetadata-2024-04-23T19:01:38.000Z" UniqueId="d0a610d1-b90c-5fab-bb5f-65e2ddd40a62">
+				<pbmeta:MultiJobId>0</pbmeta:MultiJobId>
+				<pbmeta:ConsensusReadSetRef UniqueId="f17a80cc-e277-5a43-b962-ac03fe30d15a" />
+				<pbmeta:RunDetails>
+					<pbmeta:TimeStampedName>r84092_20240423_190138</pbmeta:TimeStampedName>
+					<pbmeta:Name>LongPlex test run (PLACEHOLDER)</pbmeta:Name>
+					<pbmeta:CreatedBy>unknown</pbmeta:CreatedBy>
+					<pbmeta:WhenCreated>2024-04-23T19:01:38.000+00:00</pbmeta:WhenCreated>
+					<pbmeta:StartedBy>unknown</pbmeta:StartedBy>
+					<pbmeta:WhenStarted>2024-04-23T21:08:37.000Z</pbmeta:WhenStarted>
+				</pbmeta:RunDetails>
+				<pbmeta:WellSample CreatedAt="2024-04-23T19:01:38.000+00:00" ModifiedAt="0001-01-01T00:00:00" Name="SEQW102-S006-0002">
+					<pbmeta:WellName>A01</pbmeta:WellName>
+					<pbmeta:Application>other</pbmeta:Application>
+					<pbmeta:LibraryType>Standard</pbmeta:LibraryType>
+					<pbmeta:Concentration>0</pbmeta:Concentration>
+					<pbmeta:IsoSeq>false</pbmeta:IsoSeq>
+					<pbmeta:IsCCS>true</pbmeta:IsCCS>
+					<pbmeta:SampleReuseEnabled>false</pbmeta:SampleReuseEnabled>
+					<pbmeta:StageHotstartEnabled>false</pbmeta:StageHotstartEnabled>
+					<pbmeta:SizeSelectionEnabled>false</pbmeta:SizeSelectionEnabled>
+					<pbmeta:UseCount>0</pbmeta:UseCount>
+					<pbsample:BioSamples>
+						<pbsample:BioSample Name="Bio Sample 03">
+							<pbsample:DNABarcodes>
+								<pbsample:DNABarcode Name="bc1012--bc1012" UniqueId="8a0a386d-cdca-5e22-86f2-3de6bbae5eb3" />
+							</pbsample:DNABarcodes>
+						</pbsample:BioSample>
+					</pbsample:BioSamples>
+				</pbmeta:WellSample>
+				<pbmeta:Automation Name="Workflow_Kestrel.py">
+					<pbbase:AutomationParameters xmlns="http://pacificbiosciences.com/PacBioBaseDataModel.xsd">
+						<pbbase:AutomationParameter Name="MovieLength" SimpleValue="1800.0" ValueDataType="Double" />
+						<pbbase:AutomationParameter Name="ReuseCell" SimpleValue="False" ValueDataType="Boolean" />
+						<pbbase:AutomationParameter Name="CollectionNumber" SimpleValue="0" ValueDataType="Int32" />
+						<pbbase:AutomationParameter Name="BindingKitPartNumber" SimpleValue="102-739-100" ValueDataType="String" />
+					</pbbase:AutomationParameters>
+				</pbmeta:Automation>
+				<pbmeta:CollectionNumber>0</pbmeta:CollectionNumber>
+				<pbmeta:CellIndex>0</pbmeta:CellIndex>
+				<pbmeta:SetNumber>0</pbmeta:SetNumber>
+				<pbmeta:CellPac Barcode="EA063135" LabelNumber="EA063135" PartNumber="102-202-200" Version="1.0" />
+				<pbmeta:BindingKit PartNumber="102-739-100" InstrumentType="Revio" Version="1.0" />
+				<pbmeta:SequencingKitPlate PartNumber="102-412-400" InstrumentType="Revio" Version="1.0" />
+				<pbmeta:Primary>
+					<pbmeta:AutomationName>SequelAlpha</pbmeta:AutomationName>
+					<pbmeta:SequencingCondition>DefaultPrimarySequencingCondition</pbmeta:SequencingCondition>
+					<pbmeta:CCSOptions>
+						<pbmeta:ExecutionMode>OnInstrument</pbmeta:ExecutionMode>
+						<pbmeta:IncludeKinetics>false</pbmeta:IncludeKinetics>
+					</pbmeta:CCSOptions>
+					<pbmeta:OutputOptions>
+						<pbmeta:ResultsFolder>r84092_20240423_190138/1_A01/</pbmeta:ResultsFolder>
+						<pbmeta:Readout>Bases_Without_QVs</pbmeta:Readout>
+						<pbmeta:MetricsVerbosity>Minimal</pbmeta:MetricsVerbosity>
+					</pbmeta:OutputOptions>
+				</pbmeta:Primary>
+				<pbmeta:Secondary>
+					<pbmeta:AutomationName>SMRTLinkRunDesign</pbmeta:AutomationName>
+					<pbbase:AutomationParameters>
+						<pbbase:AutomationParameter Name="CCS" SimpleValue="True" ValueDataType="Boolean" />
+						<pbbase:AutomationParameter Name="CCSMode" SimpleValue="OnInstrument" ValueDataType="String" />
+						<pbbase:AutomationParameter Name="Kinetics" SimpleValue="False" ValueDataType="Boolean" />
+						<pbbase:AutomationParameter Name="Demultiplex" SimpleValue="True" ValueDataType="Boolean" />
+						<pbbase:AutomationParameter Name="DemultiplexMode" SimpleValue="OnInstrument" ValueDataType="String" />
+						<pbbase:AutomationParameter Name="DemultiplexPreset" SimpleValue="SYMMETRIC-ADAPTERS" ValueDataType="String" />
+						<pbbase:AutomationParameter Name="CpG" SimpleValue="True" ValueDataType="Boolean" />
+					</pbbase:AutomationParameters>
+				</pbmeta:Secondary>
+				<pbmeta:ComponentVersions>
+					<pbmeta:VersionInfo Name="ics" Version="13.0.0.208615" />
+					<pbmeta:VersionInfo Name="basecaller" Version="5.0" />
+					<pbmeta:VersionInfo Name="ccs" Version="8.0.0" />
+					<pbmeta:VersionInfo Name="jasmine" Version="2.2.0" />
+					<pbmeta:VersionInfo Name="lima" Version="2.9.0" />
+				</pbmeta:ComponentVersions>
+			</CollectionMetadata>
+		</Collections>
+		<pbds:Provenance CreatedBy="AnalysisJob">
+			<pbds:ParentDataSet MetaType="PacBio.DataSet.ConsensusReadSet" TimeStampedNamed="ParentDataSet-240425_080000000" UniqueId="f17a80cc-e277-5a43-b962-ac03fe30d15a" />
+		</pbds:Provenance>
+	</pbds:DataSetMetadata>
+	<pbbase:ExternalResources>
+		<pbbase:ExternalResource CreatedAt="2024-04-25T08:00:00.000Z" MetaType="PacBio.ConsensusReadFile.ConsensusReadBamFile" ResourceId="example.bam" TimeStampedName="pacbio_consensusreadfile_consensusreadbamfile-240425_080000000" UniqueId="a9589176-574c-5dbe-b085-83803d8f71ba" Version="3.0.1" />
+	</pbbase:ExternalResources>
+</pbds:ConsensusReadSet>

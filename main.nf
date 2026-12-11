@@ -15,6 +15,7 @@ include { MULTIQC } from './modules/multiqc.nf'
 include { DEMUX_QC } from './modules/demux_qc.nf'
 include { CREATE_XML } from './modules/create_xml.nf'
 include { CREATE_XML as CREATE_SAMPLE_XML } from './modules/create_xml.nf'
+include { CREATE_LINKED_XML } from './modules/create_linked_xml.nf'
 
 def infer_well(path) {
     def well_id = path.tokenize("_")[2]
@@ -24,7 +25,19 @@ def infer_well(path) {
 workflow {
     validateParameters()
     log.info paramsSummaryLog(workflow)
-    def pools_ch = channel.fromList(samplesheetToList(params.pool_sheet, "schemas/input_schema.json"))
+    def pool_rows = samplesheetToList(params.pool_sheet, "schemas/input_schema.json")
+    // Each row: [meta, pool_path, i7_barcode, i5_barcode, pool_xml] (pool_xml is [] when not given)
+    def pools_ch = channel.fromList(pool_rows)
+        .map { meta, bam, i7, i5, _pool_xml -> tuple(meta, bam, i7, i5) }
+
+    def run_parent_xml = params.create_parent_xml.toString().toLowerCase() == 'true'
+    def run_sample_xml = run_parent_xml || params.create_sample_xml.toString().toLowerCase() == 'true'
+    if (run_parent_xml) {
+        def missing_xml = pool_rows.findAll { row -> !row[4] }.collect { row -> row[0].pool_ID }
+        if (missing_xml) {
+            error "--create_parent_xml needs the pool's native PacBio XML in the pool_xml column of the pool sheet; missing for: ${missing_xml.join(', ')}"
+        }
+    }
 
     def rename_maps = [:]
    
@@ -155,10 +168,33 @@ MULTIQC(ch_multiqc_input)
     CREATE_XML(ch_grouped_by_pool)
 
     // Optional: one ConsensusReadSet XML per demultiplexed (merged) BAM,
-    // reusing CREATE_XML (output prefix set via ext.prefix in nextflow.config)
-    def run_sample_xml = params.create_sample_xml.toString().toLowerCase() == 'true'
+    // reusing CREATE_XML (output prefix set via ext.prefix in nextflow.config).
+    // Also turned on by --create_parent_xml, which needs these per-sample XMLs.
     if (run_sample_xml) {
         CREATE_SAMPLE_XML(MERGE_READS.out.bam_w_index)
+    }
+
+    // Optional: linked parent/children dataset per pool (bin/create_linked_xml.py), carrying the
+    // run/collection metadata from the pool's native PacBio XML
+    if (run_parent_xml) {
+        def source_xml_ch = channel.fromList(pool_rows)
+            .map { meta, _bam, _i7, _i5, pool_xml -> tuple(meta.pool_ID, pool_xml) }
+
+        // one (small) per-sample BAM per pool, to confirm pool_xml is from the same SMRT Cell
+        def check_bam_ch = MERGE_READS.out.bam
+            .map { meta, bam -> tuple(meta.pool_ID, bam) }
+            .groupTuple()
+            .map { pool_id, bams -> tuple(pool_id, bams.min { it.size() }) }
+
+        CREATE_SAMPLE_XML.out.xml
+            .map { meta, xml -> tuple(meta.pool_ID, xml) }
+            .groupTuple()
+            .join(source_xml_ch)
+            .join(check_bam_ch)
+            .map { pool_id, sample_xmls, pool_xml, check_bam -> tuple([pool_ID: pool_id], sample_xmls, pool_xml, check_bam) }
+            .set { ch_linked_dataset_input }
+
+        CREATE_LINKED_XML(ch_linked_dataset_input)
     }
         
 

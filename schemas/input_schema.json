@@ -25,6 +25,12 @@
                 "format": "file-path",
                 "pattern": "^\\S+\\.fa$",
                 "type": "string"
+            },
+            "pool_xml": {
+                "errorMessage": "Optional native PacBio XML for the pool (used by --create_parent_xml); cannot contain spaces and must end in '.xml'",
+                "format": "file-path",
+                "pattern": "^\\S+\\.xml$",
+                "type": "string"
             }
         },
         "required": [

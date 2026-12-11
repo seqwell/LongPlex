@@ -13,7 +13,7 @@ The pipeline starts with HiFi BAM files and has the following steps:
 2. The `LIST_HYBRIDS` and `REMOVE_HYBRIDS` processes identify and remove any reads with mismatched i7 and i5 seqWell barcode sequences in the remaining non-demultiplexed reads.
 3. The second Lima process, `LIMA_EITHER_END`, demultiplexes reads with only an i7 or i5 seqWell barcode sequence.
 4. The BAM files for each sample within each pool are merged in the `MERGE_READS` process and merged FASTQ files and bam files are created.
-5. The `CREATE_XML` process combines the indexed, merged BAMs for each pool into a single `ConsensusReadSet` XML file using the `pbcore` Python API. This step runs under both the `docker` and `conda` profiles. If `--create_sample_xml true` is set, the same process is also run per sample (as `CREATE_SAMPLE_XML`) to write one `ConsensusReadSet` XML per merged (demultiplexed) BAM.
+5. The `CREATE_XML` process combines the indexed, merged BAMs for each pool into a single `ConsensusReadSet` XML file using the `pbcore` Python API. This step runs under both the `docker` and `conda` profiles. If `--create_sample_xml true` is set, the same process is also run per sample (as `CREATE_SAMPLE_XML`) to write one `ConsensusReadSet` XML per merged (demultiplexed) BAM. If `--create_parent_xml true` is set, the `CREATE_LINKED_XML` process links those per-sample XMLs under one parent XML that carries the run metadata from the pool's native PacBio XML.
 6. The `DEMUX_STATS` process generates a summary of the demultiplexing steps.
 7. If a `rename_map` is provided, the `RENAME_DEMUX_STATS` process renames the sample identifiers in the demultiplexing summary to match the user-defined sample names.
 8. `NANOSTAT` and `MULTIQC` are used to generate summary metrics for the reads assigned to each sample in the pool.
@@ -82,6 +82,12 @@ There are four required columns:
   For early access users, please use barcode set labelled `set3`.
   Please use barcode set labelled `set1` if you bought kits after product launch.
 
+One optional column:
+
+- *pool_xml*: Path to the pool's native PacBio XML from the instrument output (e.g. `m84xxx_..._s1.hifi_reads.bc1015.consensusreadset.xml`), local or S3.
+  Only needed with `--create_parent_xml true`, and then required for every pool.
+  It must come from the same SMRT Cell as `pool_path`: the pipeline compares the movie name in the BAM header (`@RG PU`, e.g. `m84xxx_241001_220042_s2`) with the XML's run and stops if they differ.
+
 ### `output`
 
 The output directory path can be a local absolute path or an AWS S3 URI.
@@ -95,6 +101,14 @@ Optional boolean (default `false`). When set to `true`, a `ConsensusReadSet` XML
 
 ```bash
 --create_sample_xml true
+```
+
+### `create_parent_xml`
+
+Optional boolean (default `false`). When set to `true`, a linked PacBio dataset is built for each pool: a parent `ConsensusReadSet` XML that references one child XML per sample, with the run, well and instrument metadata copied from the pool's native PacBio XML (the `pool_xml` column of the pool sheet, required for every pool) with the LongPlex sample names listed where PacBio records sample names (`WellSample/BioSamples`). This lets SMRT Link show a LongPlex pool like a natively demultiplexed barcoded dataset. Turns on `--create_sample_xml` automatically. Output: `{pool_ID}/xml/linked/`.
+
+```bash
+--create_parent_xml true
 ```
 
 ### `rename_map`
@@ -224,9 +238,13 @@ test_output/
 │   │   └── bc1015_multiqc_report.html                       # MultiQC report including NanoStat results
 │   └── xml/
 │       ├── bc1015.combined.consensusreadset.xml             # Combined ConsensusReadSet XML for pool bc1015
-│       └── per_sample/                                      # Only present if --create_sample_xml true
-│           ├── bc1015.[BARCODE_WELL/sample_ID].consensusreadset.xml  # Per-sample ConsensusReadSet XML pointing to the matching merged_bam/ BAM
-│           └── ...
+│       ├── per_sample/                                      # Only present if --create_sample_xml (or --create_parent_xml) true
+│       │   ├── bc1015.[BARCODE_WELL/sample_ID].consensusreadset.xml  # Per-sample ConsensusReadSet XML pointing to the matching merged_bam/ BAM
+│       │   └── ...
+│       └── linked/                                          # Only present if --create_parent_xml true
+│           ├── bc1015.parent.consensusreadset.xml           # Parent XML with run metadata from pool_xml, linking every sample
+│           ├── per_sample/                                  # Child XMLs referenced by the parent
+│               └── bc1015.[BARCODE_WELL/sample_ID].consensusreadset.xml
 └── logs/
     ├── execution_report_[DATE-TIME-STAMP].html              # Nextflow execution report
     ├── execution_timeline_[DATE-TIME-STAMP].html            # Nextflow execution timeline
@@ -267,6 +285,10 @@ One summary table per pool covering the full run.
 | Barcoded HiFi Read Length (mean, kb) | Weighted mean read length across all barcoded wells |
 | Unbarcoded HiFi Read Length (mean, kb) | Mean read length from `NANOSTAT_UNBARCODED` |
 
+
+## Acknowledgements
+
+The linked parent/children XML feature (`--create_parent_xml`, `bin/create_linked_xml.py`) is based on the idea and design of [PleXML](https://github.com/PCas95/PleXML) by Pierluigi Castelli (@PCas95), proposed in [#26](https://github.com/seqwell/LongPlex/pull/26).
 
 ## License
 

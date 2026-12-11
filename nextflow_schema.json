@@ -45,6 +45,14 @@
                     "type": ["boolean", "string"],
                     "enum": [true, false, "true", "false"],
                     "default": false
+                },
+                "create_parent_xml": {
+                    "description": "Also build a linked parent/children ConsensusReadSet bundle per pool for SMRT Link.",
+                    "fa_icon": "fas fa-sitemap",
+                    "help_text": "Optional. When true, CREATE_LINKED_XML writes <output>/<pool_ID>/xml/linked/ containing <pool_ID>.parent.consensusreadset.xml (parent) and per_sample/<sample_ID>.consensusreadset.xml (children). Run/collection metadata is copied from the pool's native PacBio XML, given in the pool_xml column of the pool sheet (required for every pool). Turns on create_sample_xml automatically.",
+                    "type": ["boolean", "string"],
+                    "enum": [true, false, "true", "false"],
+                    "default": false
                 }
             },
             "required": [
