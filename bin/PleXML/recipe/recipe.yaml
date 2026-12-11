@@ -1,0 +1,51 @@
+schema_version: 1
+
+package:
+  name: plexml
+  version: "1.0.2"
+
+source:
+  path: ..
+  filter:
+    - pyproject.toml
+    - README.md
+    - src/plexml/*.py
+    - src/plexml/resources/*.csv
+    - tests/*.py
+
+build:
+  number: 0
+  noarch: python
+  script: python -m pip install . --no-deps --no-build-isolation
+  python:
+    entry_points:
+      - pleXML.py = plexml.pleXML:main
+
+requirements:
+  host:
+    - python 3.13.*
+    - pip
+    - setuptools >=77
+  run:
+    - python >=3.10
+
+tests:
+  - python:
+      imports:
+        - plexml.pleXML
+        - plexml.module_builder
+        - plexml.module_validate
+      python_version: "3.13.*"
+  - script:
+      - pleXML.py --version
+      - python -m unittest discover -s tests -v
+    requirements:
+      run:
+        - python 3.13.*
+    files:
+      source:
+        - tests/*.py
+
+about:
+  summary: Build and validate linked PacBio ConsensusReadSet XML bundles from LongPlex outputs
+  repository: https://github.com/PCas95/PleXML

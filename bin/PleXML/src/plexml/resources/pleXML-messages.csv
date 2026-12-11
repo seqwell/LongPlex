@@ -1,0 +1,76 @@
+﻿Level,Scope,Message template,Trigger,Source
+LOG,Both,[LOG] Log file: {absolute path},The default or explicit log file is open for writing.,pleXML.py:115
+LOG,Both,[LOG] {tool name} {version} {command},A command starts after argument parsing and log setup.,pleXML.py:125
+LOG,Both,[LOG] Check referenced local files: {True or False},Every run records whether --check-files was requested.,pleXML.py:30
+LOG,Validate,[LOG] Validating bundle {path},About to read and check the requested bundle.,pleXML.py:32
+LOG,Validate,[LOG] Validated the parent dataset and {N} sample datasets.,All requested bundle checks passed.,pleXML.py:61
+LOG,Build,[LOG] Building pool {pool ID} in {output directory},About to build the specified pool.,pleXML.py:34
+LOG,Build,[LOG] Source XML: {path},Every build records the native XML argument.,pleXML.py:35
+LOG,Build,[LOG] Sample manifest: {path},Sample inputs were supplied through --samples-json.,pleXML.py:37
+LOG,Build,[LOG] Sample XML files supplied: {N},Sample inputs were supplied through --sample-xmls.,pleXML.py:39
+LOG,Build,[LOG] Barcode map: {path},--barcode-map was supplied.,pleXML.py:41
+LOG,Build,"[LOG] Built {N} sample datasets ({reads} reads, {bases} bases).","The complete, validated bundle was published.",pleXML.py:64
+LOG,Build,[LOG] Parent XML: {path},The build succeeded and the parent XML path is available.,pleXML.py:65
+ERROR,Argument parsing,[ERROR] {program}: {argument error},"argparse rejects a missing, invalid, conflicting or misplaced argument, including build verbosity flags on validate. Usage and the diagnostic always go to stderr before logging starts.",module_logging_utils.py:20
+ERROR,Logging,[ERROR] Could not open log file: {OS error},The log file could not be opened or created. Reported directly to stderr in all modes.,pleXML.py:110
+ERROR,Logging,[ERROR] Could not write first log message: {OS error},Writing or flushing the first log message failed. Reported directly to stderr in all modes.,pleXML.py:117
+ERROR,Both,[ERROR] {Build or Validate} failed: {detail},DatasetError or OSError during command execution. Application-defined reasons follow.,pleXML.py:56
+ERROR,Build inputs,[ERROR] Build failed: A resource is missing ResourceId,Resource path normalization receives an empty or missing ResourceId.,module_builder.py:34
+ERROR,Build inputs,[ERROR] Build failed: Cannot read sample manifest {manifest_path}: {e},"Opening or decoding the sample manifest fails, or its contents are invalid JSON.",module_builder.py:74
+ERROR,Build inputs,[ERROR] Build failed: No sample XMLs supplied,The resolved list of sample XML inputs is empty.,module_builder.py:92
+ERROR,Build inputs,[ERROR] Build failed: {xml_path}: filtered inputs are not supported; use unfiltered LongPlex sample XMLs,The input has a nonempty Filters element.,module_builder.py:100
+ERROR,Build inputs,[ERROR] Build failed: {xml_path}: sample_id must be a nonempty name without control characters,"The sample ID is not a string, is blank, or contains a control character.",module_builder.py:104
+ERROR,Build inputs,[ERROR] Build failed: samples[{index}].sample_id duplicates {sample_id!r},Two input entries resolve to the same sample ID.,module_builder.py:106
+ERROR,Build inputs,[ERROR] Build failed: Duplicate child output filename: {output_filename},Two samples would write to the same child XML filename.,module_builder.py:111
+ERROR,Build inputs,[ERROR] Build failed: Duplicate BAM membership: {bam} in {bam_owners[bam]} and {sample_id},A BAM resource path or URI has already been claimed during input processing.,module_builder.py:119
+ERROR,Build inputs,[ERROR] Build failed: Barcode map requires comma- or tab-separated columns sample_id and barcode_name,Neither comma nor tab parsing yields a header with both required columns.,module_builder.py:150
+ERROR,Build inputs,[ERROR] Build failed: Barcode map row {number}: unknown sample or empty barcode_name,A barcode-map row names an unknown sample or has a blank barcode name.,module_builder.py:154
+ERROR,Build inputs,"[ERROR] Build failed: Barcode {name!r} is assigned more than once ({owners[name]}, {sample_id})","A barcode name appears more than once, including repeats for the same sample.",module_builder.py:156
+ERROR,Build inputs,[ERROR] Build failed: Cannot read barcode map: {e},"Opening, decoding or parsing the barcode map raises an I/O, Unicode or CSV error.",module_builder.py:159
+ERROR,Build inputs,[ERROR] Build failed: Barcode map must cover all samples when supplied; missing: {missing sample IDs},At least one sample has no assignment in a supplied barcode map.,module_builder.py:163
+ERROR,Build inputs,[ERROR] Build failed: pool_id must be a safe filename component starting with a letter or digit,The pool ID fails [A-Za-z0-9][A-Za-z0-9_.-]*.,module_builder.py:248
+ERROR,Build inputs,[ERROR] Build failed: Output directory is not empty: {destination}. Choose a new directory.,The destination exists and is a file or a nonempty directory.,module_builder.py:251
+ERROR,Build inputs,[ERROR] Build failed: Supply exactly one of sample_xmls or samples_json,"Both sample input sources are present, or both are absent. The CLI normally catches this earlier.",module_builder.py:253
+ERROR,Build inputs,[ERROR] Build failed: The source XML must describe exactly one collection; supply the native XML for this pool,The native source XML lacks Collections or contains other than one CollectionMetadata in the selected Collections.,module_builder.py:259
+ERROR,Build inputs,[ERROR] Build failed: The source collection has no WellSample metadata,The source collection lacks WellSample.,module_builder.py:261
+ERROR,Build inputs,[ERROR] Build failed: The combined dataset name cannot be empty,The combined dataset display name is empty or whitespace-only.,module_builder.py:267
+ERROR,Shared XML checks,[ERROR] {Build or Validate} failed: Cannot read XML {path}: {e},Reading the XML fails or the XML parser rejects its contents.,module_utils.py:58
+ERROR,Shared XML checks,[ERROR] {Build or Validate} failed: {path}: expected a PacBio ConsensusReadSet,The root tag or MetaType does not match a PacBio ConsensusReadSet.,module_utils.py:60
+ERROR,Shared XML checks,[ERROR] {Build or Validate} failed: {label}: missing or invalid UUID,The dataset UUID is missing or cannot be parsed.,module_utils.py:72
+ERROR,Shared XML checks,[ERROR] {Build or Validate} failed: {label}: UUID must use the standard hyphenated form,"The UUID parses, but its text does not use the standard hyphenated representation.",module_utils.py:74
+ERROR,Shared XML checks,[ERROR] {Build or Validate} failed: {label}: missing DataSetMetadata,The XML lacks the DataSetMetadata element.,module_utils.py:84
+ERROR,Shared XML checks,[ERROR] {Build or Validate} failed: {label}: DataSetMetadata must contain exactly one {name} with a non-negative integer value,"NumRecords or TotalLength is missing, repeated, empty or not composed of decimal digits.",module_utils.py:89
+ERROR,Shared XML checks,[ERROR] {Build or Validate} failed: {label}: zero reads and zero bases must agree,Exactly one of read count and total bases is zero.,module_utils.py:92
+ERROR,Shared XML checks,[ERROR] {Build or Validate} failed: {label}: no main BAM resources,The main ExternalResources element is missing or empty.,module_utils.py:103
+ERROR,Shared XML checks,[ERROR] {Build or Validate} failed: {label}: main resources must be consensus-read BAMs,A main resource has the wrong element tag or BAM MetaType.,module_utils.py:106
+ERROR,Shared XML checks,[ERROR] {Build or Validate} failed: {label}: a main BAM lacks ResourceId,A main BAM is missing its ResourceId or has an empty value.,module_utils.py:108
+ERROR,Shared XML checks,[ERROR] {Build or Validate} failed: {label}: BAM {resource.get('ResourceId')} has no PBI reference,A BAM lacks FileIndices or has no PacBio index (PBI) reference.,module_utils.py:111
+ERROR,Shared XML checks,[ERROR] {Build or Validate} failed: {label}: a BAM index is missing its ResourceId,At least one listed BAM index lacks a nonempty ResourceId.,module_utils.py:113
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: {label}: --check-files cannot verify a remote resource: {value},"With --check-files, a resource to be verified has a URI scheme.",module_validate.py:28
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: {label}: missing resource file: {value},"With --check-files, a referenced local path is not a regular file.",module_validate.py:30
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: Cannot read bundle manifest {manifest_path}: {e},"Opening or decoding the bundle manifest fails, or its contents are invalid JSON.",module_validate.py:99
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: Bundle reference escapes its directory: {value},A resolved manifest or child XML reference points outside the bundle directory.,module_validate.py:37
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: Combined UUID differs from manifest,The parent XML UUID differs from the parent UUID recorded in the manifest.,module_validate.py:105
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: Combined source provenance differs from manifest,Parent XML source provenance is missing or its UUID differs from the manifest source UUID.,module_validate.py:108
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: Biological sample/barcode scope differs from manifest or child identities,"Either BioSamples section differs from manifest sample IDs, barcode names or assigned child UUIDs (including a difference in sample order).",module_validate.py:56
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: samples[{index}].uuid differs from the child XML UUID,A child XML UUID differs from its manifest record.,module_validate.py:116
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: {entry['sample_id']}: incorrect parent reference,A child XML lacks the expected parent provenance UUID.,module_validate.py:119
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: {entry['sample_id']}: counts differ from manifest,A child read count or total length differs from its manifest record.,module_validate.py:122
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: Duplicate BAM membership: {resource_id},A BAM resource ID appears more than once while scanning child datasets.,module_validate.py:129
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: {entry['sample_id']}: child BAM contains a nested dataset reference,A child BAM contains a nested external dataset reference.,module_validate.py:133
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: {entry}.uuid duplicates an earlier child UUID,Two manifest sample entries use the same child UUID.,module_validate.py:78
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: Combined counts do not equal the sum of child counts,The parent read or base totals differ from the summed child XML counts.,module_validate.py:137
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: Combined counts differ from manifest,The summed child counts differ from the parent totals in the manifest.,module_validate.py:139
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: Combined BAM membership differs from child membership,The parent BAM resource count or set of resource IDs differs from the children.,module_validate.py:141
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: Combined BAM-to-child reference is inconsistent,A parent BAM does not link to exactly one dataset with the matching child UUID and XML path.,module_validate.py:147
+ERROR,Build inputs,[ERROR] Build failed: {location}.samples must contain at least one entry,The input manifest contains an empty samples array.,module_builder.py:79
+ERROR,Build inputs,[ERROR] Build failed: {entry}.sample_id must not contain control characters,The supplied sample ID contains a control character.,module_builder.py:86
+ERROR,Manifest fields,[ERROR] {Build or Validate} failed: {field} must be a nonempty string,A required text value is missing content or has the wrong type.,module_utils.py:22
+ERROR,Manifest fields,[ERROR] {Build or Validate} failed: {field} contains a null character or an unpaired Unicode surrogate,Text contains a null character or cannot be encoded as UTF-8.,module_utils.py:24
+ERROR,Manifest fields,[ERROR] {Build or Validate} failed: {location} must be an object,The JSON root or a sample record is not an object.,module_utils.py:30
+ERROR,Manifest fields,[ERROR] {Build or Validate} failed: {field} is required,The object lacks a required key.,module_utils.py:35
+ERROR,Manifest fields,[ERROR] {Build or Validate} failed: {field} must be {type_names[expected]},A field has the wrong JSON type.,module_utils.py:40
+ERROR,Manifest fields,[ERROR] {Build or Validate} failed: {field} must be non-negative,A count is negative.,module_utils.py:42
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: {location}.samples must contain at least one entry,The bundle manifest contains an empty samples array.,module_validate.py:69
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: {entry}.sample_id must not contain control characters,The recorded sample ID contains a control character.,module_validate.py:81
+ERROR,Bundle validation (also run during build),[ERROR] {Build or Validate} failed: {entry}.uuid must differ from parent.uuid,A child UUID equals the parent UUID.,module_validate.py:76
