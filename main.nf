@@ -35,7 +35,8 @@ workflow {
     if (run_parent_xml) {
         def missing_xml = pool_rows.findAll { row -> !row[4] }.collect { row -> row[0].pool_ID }
         if (missing_xml) {
-            error "--create_parent_xml needs the pool's native PacBio XML in the pool_xml column of the pool sheet; missing for: ${missing_xml.join(', ')}"
+            error "--create_parent_xml needs each pool's instrument XML (pool_xml column in the pool sheet), missing for: ${missing_xml.join(', ')}.\n" +
+                  "Add the pool_xml column (see tests/pool_sheet_parent_xml.csv), or rerun without --create_parent_xml."
         }
     }
 
