@@ -10,7 +10,10 @@ Parent : <outdir>/<pool_ID>.parent.consensusreadset.xml
 Child  : <outdir>/per_sample/<sample XML name>
          - the per-sample XML from CREATE_SAMPLE_XML, plus the run metadata (WellSample/
            BioSamples = this sample only) and Provenance -> the parent
-         - gets a new UniqueId, distinct from the plain per-sample XML in xml/per_sample/
+         - gets its own UniqueId, distinct from the plain per-sample XML in xml/per_sample/
+
+UniqueIds are derived from content (uuid5), not random: the same pool and demux result give
+the same parent and child IDs on every rerun, so SMRT Link sees a re-import as the same dataset.
 
 Idea and design from PleXML by Pierluigi Castelli (https://github.com/PCas95/PleXML, LongPlex #26).
 Standard library only.
@@ -37,6 +40,7 @@ for prefix, uri in NS.items():
     ET.register_namespace(prefix, uri)
 
 DATASET_METATYPE = "PacBio.DataSet.ConsensusReadSet"
+ID_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/seqwell/LongPlex/bin/create_linked_xml.py")
 BAM_METATYPE = "PacBio.ConsensusReadFile.ConsensusReadBamFile"
 
 
@@ -125,6 +129,19 @@ def read_sample(path):
     }
 
 
+def child_uuid(source_uuid, pool_id, s):
+    """Stable ID for a child: same instrument dataset, pool, sample, counts and BAM name(s)."""
+    bams = ",".join(sorted(Path(b.get("ResourceId")).name for b in s["bams"]))
+    key = f"child|{source_uuid}|{pool_id}|{s['name']}|{s['records']}|{s['length']}|{bams}"
+    return str(uuid.uuid5(ID_NAMESPACE, key))
+
+
+def parent_uuid(source_uuid, pool_id, child_ids):
+    """Stable ID for the parent: same instrument dataset, pool and set of children."""
+    key = f"parent|{source_uuid}|{pool_id}|" + ",".join(sorted(child_ids))
+    return str(uuid.uuid5(ID_NAMESPACE, key))
+
+
 def entity_ref(tag, ds_root):
     """A StrictEntityType reference (e.g. ParentDataSet) pointing at ds_root."""
     return ET.Element(tag, {
@@ -192,9 +209,14 @@ def main():
     (outdir / "per_sample").mkdir(parents=True, exist_ok=True)
     t = now()
 
+    # Content-derived IDs (stable across reruns)
+    source_uuid = source_root.get("UniqueId", "")
+    for s in samples:
+        s["uuid"] = child_uuid(source_uuid, args.pool_id, s)
+
     # Parent dataset shell
     parent = ET.Element(q("pbds", "ConsensusReadSet"), {
-        "UniqueId": str(uuid.uuid4()),
+        "UniqueId": parent_uuid(source_uuid, args.pool_id, [s["uuid"] for s in samples]),
         "MetaType": DATASET_METATYPE,
         "Name": f"{args.pool_id} (LongPlex demultiplexed)",
         "Tags": "ccs",
@@ -207,9 +229,8 @@ def main():
     for s in samples:
         child_root = s["tree"].getroot()
         child_file = f"per_sample/{s['path'].name}"
-        # New identity: the child differs from the plain per-sample XML (run metadata, parent
+        # Own identity: the child differs from the plain per-sample XML (run metadata, parent
         # link), so it must not share its UniqueId, or SMRT Link may treat the two as one dataset.
-        s["uuid"] = str(uuid.uuid4())
         child_root.set("UniqueId", s["uuid"])
 
         # Child: add Provenance -> parent, its BioSample, the run metadata
