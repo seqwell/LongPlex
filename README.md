@@ -105,7 +105,7 @@ Optional boolean (default `false`). When set to `true`, a `ConsensusReadSet` XML
 
 ### `create_parent_xml`
 
-Optional boolean (default `false`). When set to `true`, a linked PacBio dataset is built for each pool: a parent `ConsensusReadSet` XML that references one child XML per sample, with the run, well and instrument metadata copied from the pool's native PacBio XML (the `pool_xml` column of the pool sheet, required for every pool) with the LongPlex sample names listed where PacBio records sample names (`WellSample/BioSamples`). This lets SMRT Link show a LongPlex pool like a natively demultiplexed barcoded dataset. Turns on `--create_sample_xml` automatically. Output: `{pool_ID}/xml/linked/`.
+Optional boolean (default `false`). When set to `true`, a linked PacBio dataset is built for each pool: a parent `ConsensusReadSet` XML that references one child XML per sample, with the run, well and instrument metadata copied from the pool's native PacBio XML (the `pool_xml` column of the pool sheet, required for every pool) with the LongPlex sample names listed where PacBio records sample names (`WellSample/BioSamples`). This lets SMRT Link show a LongPlex pool like a natively demultiplexed barcoded dataset. Turns on `--create_sample_xml` automatically; the plain per-sample XMLs are then used only as inputs and are not published (import `linked/` instead), so samples are not imported into SMRT Link twice. Output: `{pool_ID}/xml/linked/`.
 
 ```bash
 --create_parent_xml true
@@ -238,7 +238,7 @@ test_output/
 │   │   └── bc1015_multiqc_report.html                       # MultiQC report including NanoStat results
 │   └── xml/
 │       ├── bc1015.combined.consensusreadset.xml             # Combined ConsensusReadSet XML for pool bc1015
-│       ├── per_sample/                                      # Only present if --create_sample_xml (or --create_parent_xml) true
+│       ├── per_sample/                                      # Only present if --create_sample_xml true and --create_parent_xml is off
 │       │   ├── bc1015.[BARCODE_WELL/sample_ID].consensusreadset.xml  # Per-sample ConsensusReadSet XML pointing to the matching merged_bam/ BAM
 │       │   └── ...
 │       └── linked/                                          # Only present if --create_parent_xml true
