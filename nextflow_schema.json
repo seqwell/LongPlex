@@ -53,6 +53,13 @@
                     "type": ["boolean", "string"],
                     "enum": [true, false, "true", "false"],
                     "default": false
+                },
+                "xml_path_prefix": {
+                    "description": "Path the XMLs use for the output folder, if the system that reads them sees it elsewhere.",
+                    "fa_icon": "fas fa-folder-tree",
+                    "help_text": "Optional. By default, BAM and index paths in every XML (combined, per-sample, linked) are written as <output>/<pool_ID>/merged_bam/<file>. Set this to replace <output> with the path where, for example, SMRT Link will see the output folder (e.g. /mnt/smrtlink/data/run123), so no sed step is needed after copying the folder there.",
+                    "type": "string",
+                    "pattern": "^\\S+$"
                 }
             },
             "required": [

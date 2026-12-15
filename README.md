@@ -111,6 +111,14 @@ Optional boolean (default `false`). When set to `true`, a linked PacBio dataset 
 --create_parent_xml true
 ```
 
+### `xml_path_prefix`
+
+Optional path (default: not set). Every XML (combined, per-sample and linked) refers to the BAMs as `{output}/{pool_ID}/merged_bam/{file}`. If the system that will read the XMLs sees the output folder at a different path, for example SMRT Link on another server or a folder copied off S3, set `xml_path_prefix` to that path and it replaces `{output}` in the XMLs. The files themselves are still written to `--output`.
+
+```bash
+--output s3://my-bucket/run123 --xml_path_prefix /mnt/smrtlink/data/run123
+```
+
 ### `rename_map`
 
 `rename_map` is the path to a CSV file used to rename output BAM and FASTQ files, as well as the sample identifiers in the demultiplexing summary and the `DEMUX_QC` output tables.
