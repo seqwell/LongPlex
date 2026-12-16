@@ -15,7 +15,7 @@ Child  : <outdir>/per_sample/<sample XML name>
 UniqueIds are derived from content (uuid5), not random: the same pool and demux result give
 the same parent and child IDs on every rerun, so SMRT Link sees a re-import as the same dataset.
 
-Idea and design from PleXML by Pierluigi Castelli (https://github.com/PCas95/PleXML, LongPlex #26).
+Idea and design from PleXML by Pierluigi Castelli (https://github.com/genpat-it/pleXML, LongPlex #26).
 Standard library only.
 """
 import argparse

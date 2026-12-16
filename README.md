@@ -296,7 +296,7 @@ One summary table per pool covering the full run.
 
 ## Acknowledgements
 
-The linked parent/children XML feature (`--create_parent_xml`, `bin/create_linked_xml.py`) is based on the idea and design of [PleXML](https://github.com/PCas95/PleXML) by Pierluigi Castelli (@PCas95), proposed in [#26](https://github.com/seqwell/LongPlex/pull/26).
+The linked parent/children XML feature (`--create_parent_xml`, `bin/create_linked_xml.py`) is based on the idea and design of [PleXML](https://github.com/genpat-it/pleXML) by Pierluigi Castelli (@PCas95), proposed in [#26](https://github.com/seqwell/LongPlex/pull/26).
 
 ## License
 
