@@ -115,6 +115,8 @@ Optional boolean (default `false`). When set to `true`, a linked PacBio dataset 
 
 Optional path (default: not set). Every XML (combined, per-sample and linked) refers to the BAMs as `{output}/{pool_ID}/merged_bam/{file}`. If the system that will read the XMLs sees the output folder at a different path, for example SMRT Link on another server or a folder copied off S3, set `xml_path_prefix` to that path and it replaces `{output}` in the XMLs. The files themselves are still written to `--output`.
 
+It must be an **absolute path** (starting with `/`) or a URL such as `s3://...`. It is written into the XMLs exactly as given: `~` is not expanded, and a relative path would be read relative to each XML's own folder, so the BAMs would not be found. The pipeline stops at startup if the value is neither.
+
 ```bash
 --output s3://my-bucket/run123 --xml_path_prefix /mnt/smrtlink/data/run123
 ```

@@ -59,7 +59,8 @@
                     "fa_icon": "fas fa-folder-tree",
                     "help_text": "Optional. By default, BAM and index paths in every XML (combined, per-sample, linked) are written as <output>/<pool_ID>/merged_bam/<file>. Set this to replace <output> with the path where, for example, SMRT Link will see the output folder (e.g. /mnt/smrtlink/data/run123), so no sed step is needed after copying the folder there.",
                     "type": "string",
-                    "pattern": "^\\S+$"
+                    "pattern": "^(/|[A-Za-z][A-Za-z0-9+.-]*://)\\S*$",
+                    "errorMessage": "xml_path_prefix must be an absolute path (starting with /) or a URL such as s3://...; ~ and relative paths are not expanded and would break the XMLs"
                 }
             },
             "required": [
