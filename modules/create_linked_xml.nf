@@ -20,6 +20,7 @@ process CREATE_LINKED_XML {
         --check-bam ${check_bam} \\
         --pool-id ${meta.pool_ID} \\
         --sample-xmls ${sample_xmls} \\
+        --tool-version ${workflow.manifest.version} \\
         --outdir linked
     """
 }

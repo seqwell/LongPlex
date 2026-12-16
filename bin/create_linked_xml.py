@@ -3,7 +3,8 @@
 
 Parent : <outdir>/<pool_ID>.parent.consensusreadset.xml
          - lists every sample BAM (+ indices); under each BAM, a link to that sample's child XML
-         - read/base totals summed over the samples
+         - read/base totals summed over the samples; sample names at dataset level too
+         - Tags "ccs,barcoded"; Provenance records the tool (ParentTool) and LongPlex version
          - run metadata (CollectionMetadata) copied from the pool's native PacBio XML, with
            WellSample/BioSamples listing the LongPlex samples (where PacBio puts sample names)
          - Provenance -> the native pool dataset it was derived from
@@ -42,6 +43,8 @@ for prefix, uri in NS.items():
 DATASET_METATYPE = "PacBio.DataSet.ConsensusReadSet"
 ID_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/seqwell/LongPlex/bin/create_linked_xml.py")
 BAM_METATYPE = "PacBio.ConsensusReadFile.ConsensusReadBamFile"
+TAGS = "ccs,barcoded"                       # as on native per-barcode datasets and PleXML's output
+TOOL_NAME = "create_linked_xml.py (LongPlex)"
 
 
 def q(prefix, tag):
@@ -67,6 +70,7 @@ def parse_args():
     p.add_argument("--pool-id", required=True, help="Pool ID, used to name the parent")
     p.add_argument("--check-bam", help="A BAM from this pool: its @RG PU (movie name) must match the native XML's run")
     p.add_argument("--outdir", default="linked", help="Output folder (default: linked)")
+    p.add_argument("--tool-version", default="unknown", help="LongPlex version, recorded as the ParentTool in Provenance")
     return p.parse_args()
 
 
@@ -170,17 +174,20 @@ def scoped_collections(collections, sample_names):
     return col
 
 
-def set_metadata(md, provenance_parent, sample_names, collections):
+def set_metadata(md, provenance_parent, sample_names, collections, tool_version):
     """Rewrite DataSetMetadata in schema order:
-    TotalLength, NumRecords, Provenance, Collections, then anything else kept."""
+    TotalLength, NumRecords, Provenance (ParentTool, ParentDataSet), BioSamples, Collections,
+    then anything else kept. Sample names go both at dataset level and in WellSample/BioSamples,
+    as in PleXML's SMRT Link-tested output."""
     keep_first = [md.find("pbds:TotalLength", NS), md.find("pbds:NumRecords", NS)]
     replaced = {q("pbds", "Provenance"), q("pbsample", "BioSamples"), q("pbmeta", "Collections")}
     rest = [c for c in md if c not in keep_first and c.tag not in replaced]
     for c in list(md):
         md.remove(c)
     prov = ET.Element(q("pbds", "Provenance"), {"CreatedBy": "AnalysisJob"})
+    ET.SubElement(prov, q("pbds", "ParentTool"), {"Name": TOOL_NAME, "Version": tool_version})
     prov.append(entity_ref(q("pbds", "ParentDataSet"), provenance_parent))
-    for c in keep_first + [prov, scoped_collections(collections, sample_names)] + rest:
+    for c in keep_first + [prov, biosamples(sample_names), scoped_collections(collections, sample_names)] + rest:
         md.append(c)
 
 
@@ -219,10 +226,11 @@ def main():
         "UniqueId": parent_uuid(source_uuid, args.pool_id, [s["uuid"] for s in samples]),
         "MetaType": DATASET_METATYPE,
         "Name": f"{args.pool_id} (LongPlex demultiplexed)",
-        "Tags": "ccs",
+        "Tags": TAGS,
         "Version": source_root.get("Version", "3.0.1"),
         "TimeStampedName": timestamped("dataset_consensusreadset", t),
         "CreatedAt": t.isoformat(timespec="milliseconds"),
+        f"{{{NS['xsi']}}}schemaLocation": "http://pacificbiosciences.com/PacBioDatasets.xsd",  # as in native XMLs
     })
     parent_resources = ET.SubElement(parent, q("pbbase", "ExternalResources"))
 
@@ -232,9 +240,10 @@ def main():
         # Own identity: the child differs from the plain per-sample XML (run metadata, parent
         # link), so it must not share its UniqueId, or SMRT Link may treat the two as one dataset.
         child_root.set("UniqueId", s["uuid"])
+        child_root.set("Tags", TAGS)
 
         # Child: add Provenance -> parent, its BioSample, the run metadata
-        set_metadata(child_root.find("pbds:DataSetMetadata", NS), parent, [s["name"]], collections)
+        set_metadata(child_root.find("pbds:DataSetMetadata", NS), parent, [s["name"]], collections, args.tool_version)
         write(s["tree"], outdir / child_file)
 
         # Parent: copy the sample's BAM resource(s); link the child XML under the first BAM
@@ -250,13 +259,15 @@ def main():
                     "TimeStampedName": child_root.get("TimeStampedName", timestamped("dataset_consensusreadset", t)),
                     "ResourceId": child_file,
                     "Name": s["name"],
+                    "Version": child_root.get("Version", "3.0.1"),     # dataset XML format version
+                    "CreatedAt": t.isoformat(timespec="milliseconds"),
                 })
             parent_resources.append(bam)
 
     md = ET.SubElement(parent, q("pbds", "DataSetMetadata"))
     ET.SubElement(md, q("pbds", "TotalLength")).text = str(sum(s["length"] for s in samples))
     ET.SubElement(md, q("pbds", "NumRecords")).text = str(sum(s["records"] for s in samples))
-    set_metadata(md, source_root, names, collections)
+    set_metadata(md, source_root, names, collections, args.tool_version)
 
     parent_path = outdir / f"{args.pool_id}.parent.consensusreadset.xml"
     write(parent, parent_path)
